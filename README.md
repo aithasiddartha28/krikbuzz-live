@@ -76,3 +76,40 @@ npm test
 - **Ask the Match (M6b)**: Server computes an exact deterministic match ground-truth JSON from SQLite and queries Gemini (`gemini-helium`) with strict refusal guardrails. If the API times out or hits a `429` Free Tier rate limit, a circuit breaker seamlessly falls back to a strictly grounded SQLite-data answer engine (never inventing stats and still refusing out-of-scope questions like `"Who won the 2011 World Cup?"`).
 - **Chat Moderation (M5)**: Fast regex pre-screen + structured JSON Gemini moderation (with 3.5s timeout + fallback heuristic) flags abusive/toxic messages with HTTP `422` while allowing clean sports banter.
 - **Innings Summaries (G2)**: Triggered asynchronously at innings completion to produce a grounded summary and 3 factual highlights (with deterministic summary fallback on quota limits).
+
+# Krikbuzz Live — Architecture & Engineering Design
+
+## System Architecture
+
+```text
+                      +----------------------------------------+
+                      |   Mobile-First React PWA (Vite + SW)   |
+                      |  Scoreboard · Feed · Predict · Chat/AI |
+                      +-------------------+--------------------+
+                                          |
+                 REST (/api/*, Bearer)    |    WebSocket (/ws?matchId=<id>&since=<seq>)
+                                          v
+                      +----------------------------------------+
+                      |    Express HTTP + ws Upgrade Server    |
+                      |               (Port 3000)              |
+                      +----+--------------+---------------+----+
+                           |              |               |
+         +-----------------+              |               +-------------------+
+         v                                v                                   v
++--------------------+          +-------------------+              +---------------------+
+|  Always-Live Ball  |          |    PubSubHub      |              |  Gemini AI Service  |
+|  Simulator (demo)  +--------->+ Redis Pub/Sub (G1)|              |  (@google/genai)    |
+|  1 ball / 7.8s     |  async   | or Local Emitter  |              | - Ball commentary   |
++---------+----------+  enrich  +---------+---------+              | - Grounded Q&A      |
+          |                               |                        | - Chat moderation   |
+          v                               v                        | - Innings summary   |
++--------------------+          +-------------------+              +---------------------+
+| SQLite WAL Storage |          | MatchWebSocketHub |
+| - app_meta         |          | - Per-match rooms |
+| - users            |          | - Ordered replay  |
+| - matches          |          | - Seq dedupe      |
+| - balls (seq ASC)  |          +-------------------+
+| - predictions      |
+| - chat_messages    |
+| - innings_summaries|
++--------------------+
