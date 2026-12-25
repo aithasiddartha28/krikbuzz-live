@@ -77,7 +77,7 @@ npm test
 - **Chat Moderation (M5)**: Fast regex pre-screen + structured JSON Gemini moderation (with 3.5s timeout + fallback heuristic) flags abusive/toxic messages with HTTP `422` while allowing clean sports banter.
 - **Innings Summaries (G2)**: Triggered asynchronously at innings completion to produce a grounded summary and 3 factual highlights (with deterministic summary fallback on quota limits).
 
-# Krikbuzz Live — Architecture & Engineering Design
+# Architecture & Engineering Design
 
 ## System Architecture
 
